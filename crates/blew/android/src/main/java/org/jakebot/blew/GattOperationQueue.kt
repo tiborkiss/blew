@@ -48,7 +48,7 @@ class GattOperationQueue(
     suspend fun <T> enqueue(
         name: String,
         timeoutMs: Long,
-        kick: () -> Boolean,
+        kick: suspend () -> Boolean,
         onComplete: (Task<T>) -> Unit = {},
     ): Result<T> {
         val task = Task<T>(name, timeoutMs, kick, onComplete)
@@ -85,7 +85,7 @@ class GattOperationQueue(
     inner class Task<T>(
         val name: String,
         private val timeoutMs: Long,
-        private val kick: () -> Boolean,
+        private val kick: suspend () -> Boolean,
         private val onComplete: (Task<T>) -> Unit,
     ) {
         val nonce: Long = taskSeq.getAndIncrement()

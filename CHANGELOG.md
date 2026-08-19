@@ -5,6 +5,19 @@ All notable changes to `blew` are documented here. Format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **Android: GATT reads and CCCD writes issued immediately after a
+  write-without-response are no longer rejected by OEM stacks.** Samsung
+  OneUI keeps an internal per-device busy window after a no-response write
+  and rejects a back-to-back `readCharacteristic()` / `writeDescriptor()`
+  locally (`readCharacteristic() - prior command is not finished`), which
+  surfaced as a synthetic `GATT_FAILURE` (status 257) to callers. The
+  per-device operation queue now retries the framework call for up to
+  ~200 ms (8 × 25 ms) inside the operation's kick before failing, and
+  queue kicks are now `suspend` to allow this. Observable behavior
+  otherwise unchanged.
+
 ## [0.3.0] — 2026-04-22
 
 ### Added

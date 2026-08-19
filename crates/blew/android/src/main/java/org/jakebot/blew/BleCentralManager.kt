@@ -570,7 +570,16 @@ object BleCentralManager {
                         val nonce = q.currentNonce() ?: return@enqueue false
                         val key = "$deviceAddr:read:$charUuid"
                         pendingNonces[key] = nonce
-                        val started = gatt.readCharacteristic(char)
+                        // Some OEM stacks (e.g. Samsung OneUI) keep an internal
+                        // busy window after a write-without-response and reject
+                        // an immediately following readCharacteristic() locally.
+                        // Retry briefly — the window is a few connection events.
+                        var started = false
+                        for (attempt in 0 until 8) {
+                            if (attempt > 0) delay(25)
+                            started = gatt.readCharacteristic(char)
+                            if (started) break
+                        }
                         if (!started) {
                             pendingNonces.remove(key)
                         }
@@ -658,11 +667,17 @@ object BleCentralManager {
                         val nonce = q.currentNonce() ?: return@enqueue false
                         val key = "$deviceAddr:cccd:$charUuid"
                         pendingNonces[key] = nonce
-                        val ret =
-                            gatt.writeDescriptor(
-                                descriptor,
-                                BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE,
-                            )
+                        // Same OEM busy window as the read path — retry briefly.
+                        var ret = -1
+                        for (attempt in 0 until 8) {
+                            if (attempt > 0) delay(25)
+                            ret =
+                                gatt.writeDescriptor(
+                                    descriptor,
+                                    BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE,
+                                )
+                            if (ret == BluetoothStatusCodes.SUCCESS) break
+                        }
                         if (ret != BluetoothStatusCodes.SUCCESS) {
                             pendingNonces.remove(key)
                         }
